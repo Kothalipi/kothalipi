@@ -26,13 +26,14 @@ object CloudStt {
     const val OPENAI_MODEL = "gpt-transcribe"
     private const val TIMEOUT_MS = 45_000
 
-    fun geminiLanguage(lang: String): String? = when (lang) { "bn" -> "bn-BD"; "en" -> "en-US"; else -> null }
+    /** The Bangla key also understands English words said in between, so Gemini gets both. */
+    fun geminiLanguages(lang: String): List<String> = when (lang) { "bn" -> listOf("bn-BD", "en-US"); "en" -> listOf("en-US"); else -> emptyList() }
 
     fun geminiBody(wav: ByteArray, lang: String): JSONObject {
         val audio = JSONObject().put("inlineData", JSONObject()
             .put("mimeType", "audio/wav")
             .put("data", java.util.Base64.getEncoder().encodeToString(wav)))
-        val codes = JSONArray().also { a -> geminiLanguage(lang)?.let { a.put(it) } }
+        val codes = JSONArray().also { a -> geminiLanguages(lang).forEach { a.put(it) } }
         return JSONObject()
             .put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(audio))))
             .put("generationConfig", JSONObject().put("audioTranscriptionConfig", JSONObject().put("languageCodes", codes)))
@@ -147,7 +148,7 @@ object CloudStt {
         out.write(wav)
         out.write("\r\n".toByteArray())
         field("model", OPENAI_MODEL)
-        if (lang == "bn" || lang == "en") field("languages[]", lang)
+        if (lang == "bn") { field("languages[]", "bn"); field("languages[]", "en") } else if (lang == "en") field("languages[]", "en")
         out.write("--$boundary--\r\n".toByteArray())
         return out.toByteArray()
     }

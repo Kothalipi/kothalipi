@@ -20,6 +20,13 @@ class CloudSttTest {
         assertEquals("AQID", data.getString("data"))
     }
 
+    @Test fun banglaKeyAlsoListsEnglish() {
+        val codes = CloudStt.geminiBody(byteArrayOf(1), "bn").getJSONObject("generationConfig")
+            .getJSONObject("audioTranscriptionConfig").getJSONArray("languageCodes")
+        assertEquals(2, codes.length())
+        assertEquals("en-US", codes.getString(1))
+    }
+
     @Test fun geminiTextJoinsParts() {
         val j = JSONObject("""{"candidates":[{"content":{"parts":[{"text":"আমি "},{"text":"ভাত খাই।"}]}}]}""")
         assertEquals("আমি ভাত খাই।", CloudStt.geminiText(j))
